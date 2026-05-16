@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tech Event Schedule</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #0056b3;
+            margin-bottom: 30px;
+        }
+        .search-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .search-container input[type="text"] {
+            padding: 10px;
+            width: 60%;
+            max-width: 300px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        .search-container button {
+            padding: 10px 15px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .search-container button:hover {
+            background-color: #0056b3;
+        }
+        .talk-block {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-left: 5px solid #007bff;
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .talk-block.hidden {
+            display: none;
+        }
+        .talk-time {
+            font-weight: bold;
+            color: #0056b3;
+            width: 120px;
+            flex-shrink: 0;
+            margin-right: 15px;
+        }
+        .talk-details {
+            flex-grow: 1;
+        }
+        .talk-details h2 {
+            margin-top: 0;
+            color: #333;
+            font-size: 1.3em;
+        }
+        .talk-details .speakers {
+            font-style: italic;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .talk-details .categories {
+            font-size: 0.9em;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+        .talk-details .category-tag {
+            display: inline-block;
+            background-color: #e9f5ff;
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .talk-details p {
+            font-size: 0.95em;
+            color: #555;
+            margin-top: 0;
+        }
+        .break-block {
+            background: #ffeeba;
+            border: 1px solid #ffc107;
+            border-left: 5px solid #ffc107;
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .break-time {
+            font-weight: bold;
+            color: #856404;
+            width: 120px;
+            flex-shrink: 0;
+            margin-right: 15px;
+        }
+        .break-details {
+            flex-grow: 1;
+        }
+        .break-details h2 {
+            margin-top: 0;
+            color: #856404;
+            font-size: 1.3em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tech Event Schedule</h1>
+        <div class="search-container">
+            <input type="text" id="categorySearch" placeholder="Search by category...">
+            <button id="searchButton">Search</button>
+            <button id="resetButton" style="display: none;">Reset</button>
+        </div>
+        <div id="schedule">
+            <!-- Schedule will be rendered here by JavaScript -->
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const eventStartTime = "10:00 AM";
+            const talkDurationMinutes = 60;
+            const transitionDurationMinutes = 10;
+            const lunchDurationMinutes = 60;
+
+            const talksData = [
+                {
+                    title: "Introduction to WebAssembly",
+                    speakers: ["Alice Smith"],
+                    category: ["Web Development", "Performance"],
+                    duration: 60,
+                    description: "Explore the basics of WebAssembly, its benefits for web performance, and how to get started with it."
+                },
+                {
+                    title: "Serverless Architectures with AWS Lambda",
+                    speakers: ["Bob Johnson", "Carol White"],
+                    category: ["Cloud", "Serverless", "AWS"],
+                    duration: 60,
+                    description: "A deep dive into building scalable and cost-effective serverless applications using AWS Lambda and other services."
+                },
+                {
+                    title: "Mastering React Hooks",
+                    speakers: ["David Green"],
+                    category: ["Frontend", "React", "JavaScript"],
+                    duration: 60,
+                    description: "Learn advanced patterns and best practices for using React Hooks to build robust and maintainable UIs."
+                },
+                {
+                    title: "Containerization with Docker and Kubernetes",
+                    speakers: ["Eve Black"],
+                    category: ["DevOps", "Containers"],
+                    duration: 60,
+                    description: "Understand the fundamentals of Docker and Kubernetes for containerizing and orchestrating your applications."
+                },
+                {
+                    title: "Data Streaming with Apache Kafka",
+                    speakers: ["Frank Blue", "Grace Red"],
+                    category: ["Data Engineering", "Distributed Systems"],
+                    duration: 60,
+                    description: "An introduction to Apache Kafka for real-time data streaming, including use cases and architectural considerations."
+                },
+                {
+                    title: "Ethical AI and Responsible Machine Learning",
+                    speakers: ["Heidi Gold"],
+                    category: ["AI", "Ethics", "Machine Learning"],
+                    duration: 60,
+                    description: "Discussing the ethical implications of AI, bias in machine learning models, and strategies for responsible AI development."
+                }
+            ];
+
+            const scheduleDiv = document.getElementById('schedule');
+            const categorySearchInput = document.getElementById('categorySearch');
+            const searchButton = document.getElementById('searchButton');
+            const resetButton = document.getElementById('resetButton');
+
+            function parseTime(timeStr) {
+                const [time, ampm] = timeStr.split(' ');
+                let [hours, minutes] = time.split(':').map(Number);
+                if (ampm === 'PM' && hours !== 12) {
+                    hours += 12;
+                } else if (ampm === 'AM' && hours === 12) {
+                    hours = 0;
+                }
+                return new Date(2000, 0, 1, hours, minutes);
+            }
+
+            function formatTime(date) {
+                let hours = date.getHours();
+                let minutes = date.getMinutes();
+                const ampm = hours >= 12 ? 'PM' : 'AM';
+                hours = hours % 12;
+                hours = hours ? hours : 12;
+                minutes = minutes < 10 ? '0' + minutes : minutes;
+                return hours + ':' + minutes + ' ' + ampm; // Using concatenation
+            }
+
+            function generateScheduleItems() {
+                const scheduleItems = [];
+                let currentTime = parseTime(eventStartTime);
+                const talksPerSegment = 3;
+
+                for (let i = 0; i < talksData.length; i++) {
+                    const talk = talksData[i];
+                    const talkEndTime = new Date(currentTime.getTime() + talk.duration * 60 * 1000);
+                    scheduleItems.push({
+                        type: 'talk',
+                        startTime: formatTime(currentTime),
+                        endTime: formatTime(talkEndTime),
+                        data: talk
+                    });
+                    currentTime = talkEndTime;
+
+                    if ((i + 1) % talksPerSegment === 0 && i < talksData.length - 1) {
+                        const lunchEndTime = new Date(currentTime.getTime() + lunchDurationMinutes * 60 * 1000);
+                        scheduleItems.push({
+                            type: 'break',
+                            name: 'Lunch Break',
+                            description: 'Enjoy your meal!',
+                            startTime: formatTime(currentTime),
+                            endTime: formatTime(lunchEndTime)
+                        });
+                        currentTime = lunchEndTime;
+
+                        if (i < talksData.length - 1) {
+                            currentTime = new Date(currentTime.getTime() + transitionDurationMinutes * 60 * 1000);
+                        }
+                    } else if (i < talksData.length - 1) {
+                        currentTime = new Date(currentTime.getTime() + transitionDurationMinutes * 60 * 1000);
+                    }
+                }
+                return scheduleItems;
+            }
+
+            const fullSchedule = generateScheduleItems();
+
+            function renderSchedule(filterCategory = null) {
+                scheduleDiv.innerHTML = '';
+                fullSchedule.forEach(item => {
+                    if (item.type === 'talk') {
+                        const talk = item.data;
+                        const talkBlock = document.createElement('div');
+                        talkBlock.className = 'talk-block';
+
+                        let match = true;
+                        if (filterCategory && talk.category) {
+                            match = talk.category.some(cat => cat.toLowerCase().includes(filterCategory.toLowerCase()));
+                        }
+                        if (!match) {
+                            talkBlock.classList.add('hidden');
+                        }
+
+                        // Using concatenation for innerHTML
+                        talkBlock.innerHTML =
+                            '<div class="talk-time">' + item.startTime + ' - ' + item.endTime + '</div>' +
+                            '<div class="talk-details">' +
+                            '    <h2>' + talk.title + '</h2>' +
+                            '    <div class="speakers">Speaker(s): ' + talk.speakers.join(', ') + '</div>' +
+                            '    <div class="categories">' +
+                                talk.category.map(cat => '<span class="category-tag">' + cat + '</span>').join('') +
+                            '    </div>' +
+                            '    <p>' + talk.description + '</p>' +
+                            '</div>';
+                        scheduleDiv.appendChild(talkBlock);
+                    } else if (item.type === 'break') {
+                        const breakBlock = document.createElement('div');
+                        breakBlock.className = 'break-block';
+                        // Using concatenation for innerHTML
+                        breakBlock.innerHTML =
+                            '<div class="break-time">' + item.startTime + ' - ' + item.endTime + '</div>' +
+                            '<div class="break-details">' +
+                            '    <h2>' + item.name + '</h2>' +
+                            '    <p>' + item.description + '</p>' +
+                            '</div>';
+                        scheduleDiv.appendChild(breakBlock);
+                    }
+                });
+            }
+
+            searchButton.addEventListener('click', () => {
+                const searchTerm = categorySearchInput.value.trim();
+                if (searchTerm) {
+                    renderSchedule(searchTerm);
+                    resetButton.style.display = 'inline-block';
+                } else {
+                    renderSchedule();
+                    resetButton.style.display = 'none';
+                }
+            });
+
+            resetButton.addEventListener('click', () => {
+                categorySearchInput.value = '';
+                renderSchedule();
+                resetButton.style.display = 'none';
+            });
+
+            renderSchedule();
+        });
+    </script>
+</body>
+</html>
